@@ -10,7 +10,8 @@
 
 #include "app/userapp.h"
 
-#define APP_VERSION "1.45-NRFB"
+#define APP_VERSION "1.46"
+#define APP_NEEDS "SYS_FEATURE_INPUT"
 #define NUM_GMRS_SLOTS 30
 #define GMRS_RPT_OFFSET_HZ 5000000UL
 #define SCAN_DWELL_TICKS 80
@@ -91,6 +92,10 @@ static uint16_t s_ticks;
 static uint16_t s_hang_ticks;
 static bool s_redraw;
 static bool s_night_mode;
+static const InputFeature_t *s_input;
+static bool s_key5_down;
+static bool s_key5_toggled;
+static uint32_t s_key5_down_ms;
 static int s_last_pos;
 static uint16_t s_last_color;
 
@@ -301,8 +306,16 @@ static void step_to(uint8_t idx)
 
 static void enter(void)
 {
+	const uint16_t input_size = (uint16_t)(offsetof(InputFeature_t, release) + sizeof(s_input->release));
+
 	s_state = ST_SCAN;
 	s_night_mode = false;
+	s_key5_down = false;
+	s_key5_toggled = false;
+	s_key5_down_ms = 0;
+	s_input = (const InputFeature_t *)SYS_Feature(SYS_FEATURE_INPUT, INPUT_FEATURE_REV);
+	if (s_input && (s_input->size < input_size || !s_input->claim(INPUT_BIT(KEY_5))))
+		s_input = 0;
 	s_hang_ticks = 0;
 	s_last_pos = -1;
 	s_last_color = 0;
@@ -347,6 +360,33 @@ static AppsResult_t key(KEY_Code_t k)
 	return APPS_STAY;
 }
 
+static void key5_tick(void)
+{
+	InputEdge_t edges[4];
+	uint8_t n = s_input->edges(edges, (uint8_t)(sizeof(edges) / sizeof(edges[0])));
+
+	for (uint8_t i = 0; i < n; i++) {
+		if (edges[i].contact != KEY_5)
+			continue;
+		if (edges[i].down) {
+			s_key5_down = true;
+			s_key5_toggled = false;
+			s_key5_down_ms = edges[i].ms;
+		} else {
+			s_key5_down = false;
+			s_key5_toggled = false;
+		}
+	}
+	if (s_key5_down && !s_key5_toggled &&
+	    (uint32_t)(gAppsUptimeMs - s_key5_down_ms) >= 3000u) {
+		s_night_mode = !s_night_mode;
+		s_key5_toggled = true;
+		s_last_pos = -1;
+		s_last_color = 0;
+		s_redraw = true;
+	}
+}
+
 static AppsResult_t tick(bool full)
 {
 	char b[48];
@@ -354,6 +394,9 @@ static AppsResult_t tick(bool full)
 	bool rx_open = is_rx_active();
 	int rssi = read_rssi_raw();
 	int pct = rssi_to_strength_pct(rssi, rx_open);
+
+	if (s_input)
+		key5_tick();
 
 	switch (s_state) {
 	case ST_SCAN:
@@ -427,4 +470,4 @@ static AppsResult_t tick(bool full)
 }
 
 USER_APP_RX("GMRS RPT", enter, key, tick, leave,
-	"MN HOLD SCAN\nUP/DN STEP CH\n* NIGHT MODE\nEX RESUME/QUIT");
+	"MN HOLD SCAN\nUP/DN STEP CH\nHOLD 5 3S: NIGHT\n* NIGHT MODE\nEX RESUME/QUIT");

@@ -1,12 +1,14 @@
 {
   "name": "GMRS RPT",
   "title": "GMRS repeater",
-  "version": "1.45",
+  "version": "1.46",
   "author": "Brian Weller",
   "category": "Listen",
-  "description": "Scans GMRS channels 1-22 and the 467 MHz repeater inputs.",
+  "description": "Scans GMRS simplex and repeater channels. Hold 5 for three seconds for green night mode.",
   "source": "gmrsrpt.c",
   "picture": "gmrsrpt.png",
-  "news": "GMRS simplex, repeater output and repeater input scanning",
+  "system": "1.0.18",
+  "needs": "SYS_FEATURE_INPUT",
+  "news": "Hold 5 for three seconds to toggle green night mode; * remains a shortcut.",
   "warning": "Receive only. Transmission is not started by this app."
 }
