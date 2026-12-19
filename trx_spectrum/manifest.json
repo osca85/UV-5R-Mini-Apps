@@ -1,0 +1,11 @@
+{
+  "name": "TRX SPECTRUM",
+  "title": "TRX Spectrum",
+  "version": "1.0",
+  "category": "Tools",
+  "description": "Real-time RX sweep; PTT transmits at the selected centre.",
+  "system": "1.0.18",
+  "source": "trx_spectrum.c",
+  "picture": "trx_spectrum.png",
+  "news": "Receive sweep with PTT transmission at the sweep centre"
+}
