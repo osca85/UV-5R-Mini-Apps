@@ -18,6 +18,7 @@ type that number to jump to it. The numbers are the menu's, so they shift as app
 | [DMR](dmr) | **Experimental, not yet tried on a radio.** Both time slots: colour code, talkgroup, who talks, and the voice; text messages and trunked systems; receive only; needs the receive-audio wire | Listen |
 | [DODGE](dodge) | a game | Games |
 | [GLASS](glass) | hundreds of MHz on one screen; receive only | Listen |
+| [GMRS RPT](gmrsrpt) | GMRS simplex, repeater output and repeater input scanning; receive only | Listen |
 | [LEVEL](level) | signal levels, to compare antennas | Tools |
 | [MDC ID](mdcid) | MDC1200 unit numbers; receive only | Digital |
 | [METRONOME](metronome) | 30 to 240 beats a minute | Tools |

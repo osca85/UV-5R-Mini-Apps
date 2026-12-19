@@ -1,0 +1,12 @@
+{
+  "name": "GMRS RPT",
+  "title": "GMRS repeater",
+  "version": "1.45",
+  "author": "Brian Weller",
+  "category": "Listen",
+  "description": "Scans GMRS channels 1-22 and the 467 MHz repeater inputs.",
+  "source": "gmrsrpt.c",
+  "picture": "gmrsrpt.png",
+  "news": "GMRS simplex, repeater output and repeater input scanning",
+  "warning": "Receive only. Transmission is not started by this app."
+}
