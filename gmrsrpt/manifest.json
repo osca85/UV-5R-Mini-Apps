@@ -1,14 +1,14 @@
 {
   "name": "GMRS RPT",
   "title": "GMRS repeater",
-  "version": "1.46",
+  "version": "1.47",
   "author": "Brian Weller",
   "category": "Listen",
-  "description": "Scans GMRS simplex and repeater channels. Hold 5 for three seconds for green night mode.",
+  "description": "Scans GMRS simplex and repeater channels, with green night mode and dimmable backlight.",
   "source": "gmrsrpt.c",
   "picture": "gmrsrpt.png",
   "system": "1.0.18",
   "needs": "SYS_FEATURE_INPUT",
-  "news": "Hold 5 for three seconds to toggle green night mode; * remains a shortcut.",
+  "news": "Standby and active night-mode display with 15% and 80% backlight; hold 5 for three seconds or press *.",
   "warning": "Receive only. Transmission is not started by this app."
 }

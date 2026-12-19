@@ -10,7 +10,7 @@
 
 #include "app/userapp.h"
 
-#define APP_VERSION "1.46"
+#define APP_VERSION "1.47"
 #define APP_NEEDS "SYS_FEATURE_INPUT"
 #define NUM_GMRS_SLOTS 30
 #define GMRS_RPT_OFFSET_HZ 5000000UL
@@ -30,6 +30,7 @@
 #define COLOR_LIGHT_GREEN RGB565(120, 255, 140)
 #define COLOR_NIGHT_GREEN RGB565(0, 230, 60)
 #define COLOR_NIGHT_DIM RGB565(0, 120, 30)
+#define COLOR_STANDBY RGB565(64, 64, 64)
 #define COLOR_CLEAR_BG RGB565(0, 0, 0)
 
 enum {
@@ -92,12 +93,30 @@ static uint16_t s_ticks;
 static uint16_t s_hang_ticks;
 static bool s_redraw;
 static bool s_night_mode;
+static const LightFeature_t *s_light;
 static const InputFeature_t *s_input;
 static bool s_key5_down;
 static bool s_key5_toggled;
 static uint32_t s_key5_down_ms;
 static int s_last_pos;
 static uint16_t s_last_color;
+
+static void night_set(bool active)
+{
+	if (s_night_mode == active)
+		return;
+	s_night_mode = active;
+	if (s_light && s_light->level)
+		s_light->level(LIGHT_SCREEN, active ? 80u : 15u);
+	s_last_pos = -1;
+	s_last_color = 0;
+	s_redraw = true;
+}
+
+static void night_toggle(void)
+{
+	night_set(!s_night_mode);
+}
 
 static char *append_mhz(char *p, uint32_t hz)
 {
@@ -307,9 +326,15 @@ static void step_to(uint8_t idx)
 static void enter(void)
 {
 	const uint16_t input_size = (uint16_t)(offsetof(InputFeature_t, release) + sizeof(s_input->release));
+	const uint16_t light_size = (uint16_t)(offsetof(LightFeature_t, level) + sizeof(s_light->level));
 
 	s_state = ST_SCAN;
 	s_night_mode = false;
+	s_light = (const LightFeature_t *)SYS_Feature(SYS_FEATURE_LIGHT, LIGHT_FEATURE_REV);
+	if (s_light && (s_light->size < light_size || !s_light->level))
+		s_light = 0;
+	if (s_light)
+		s_light->level(LIGHT_SCREEN, 15u);
 	s_key5_down = false;
 	s_key5_toggled = false;
 	s_key5_down_ms = 0;
@@ -352,10 +377,7 @@ static AppsResult_t key(KEY_Code_t k)
 		s_state = ST_SCAN;
 		step_to((uint8_t)((s_idx + (NUM_GMRS_SLOTS - 1)) % NUM_GMRS_SLOTS));
 	} else if (k == KEY_STAR) {
-		s_night_mode = !s_night_mode;
-		s_last_pos = -1;
-		s_last_color = 0;
-		s_redraw = true;
+		night_toggle();
 	}
 	return APPS_STAY;
 }
@@ -379,11 +401,8 @@ static void key5_tick(void)
 	}
 	if (s_key5_down && !s_key5_toggled &&
 	    (uint32_t)(gAppsUptimeMs - s_key5_down_ms) >= 3000u) {
-		s_night_mode = !s_night_mode;
+		night_toggle();
 		s_key5_toggled = true;
-		s_last_pos = -1;
-		s_last_color = 0;
-		s_redraw = true;
 	}
 }
 
@@ -424,7 +443,7 @@ static AppsResult_t tick(bool full)
 	}
 
 	if (full) {
-		Clear("GMRS RPT", s_night_mode ? "NV-G" : "30CH");
+		Clear("GMRS RPT", s_night_mode ? "NV ON" : "NV OFF");
 		clear_rows();
 		s_redraw = true;
 	}
@@ -448,6 +467,8 @@ static AppsResult_t tick(bool full)
 
 		append_mhz(b, slot->scan_hz);
 		PrintBig(36, b, col_big);
+		print_centered(4, s_night_mode ? "NIGHT VISION ACTIVE" : "NIGHT VISION STANDBY",
+			s_night_mode ? COLOR_NIGHT_GREEN : COLOR_STANDBY);
 
 		p = Put(b, "RX:");
 		append_mhz(p, slot->rx_hz);
